@@ -3,6 +3,8 @@ import { monthlySummary, weeklySummary } from '$lib/coaching/progress';
 import type { SyncItem, SyncResult } from '$lib/coaching/sync';
 import type { CardioRow, StepRow } from '$lib/coaching/dashboard';
 import { targetColumns, targetsFromRow, type ClientTargets } from '$lib/coaching/targets';
+import { mergeManualSteps } from '$lib/wearables/merge';
+import { loadDeviceDays } from '$lib/server/wearables/connections';
 
 export type WorkoutRecord = {
 	id: string;
@@ -109,7 +111,7 @@ export async function saveTargets(
  */
 export async function loadDashboard(supabase: SupabaseClient, clientId: string, today: string) {
 	const since = sinceDate(today);
-	const [progress, stepsResult, cardioResult, targets] = await Promise.all([
+	const [progress, stepsResult, cardioResult, targets, deviceDays] = await Promise.all([
 		loadProgress(supabase, clientId, today),
 		supabase
 			.from('step_logs')
@@ -125,14 +127,16 @@ export async function loadDashboard(supabase: SupabaseClient, clientId: string, 
 			.gte('logged_on', since)
 			.order('logged_on', { ascending: false })
 			.limit(500),
-		loadTargets(supabase, clientId)
+		loadTargets(supabase, clientId),
+		loadDeviceDays(supabase, clientId, today)
 	]);
 	if (stepsResult.error) throw stepsResult.error;
 	if (cardioResult.error) throw cardioResult.error;
 
 	return {
 		...progress,
-		steps: (stepsResult.data ?? []) as StepRecord[],
+		// Steps from a connected device count alongside the ones the client typed in.
+		steps: mergeManualSteps((stepsResult.data ?? []) as StepRecord[], deviceDays),
 		cardio: (cardioResult.data ?? []) as CardioRecord[],
 		targets
 	};
@@ -146,7 +150,7 @@ export async function loadWeekSnapshot(supabase: SupabaseClient, clientId: strin
 	const since = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000)
 		.toISOString()
 		.slice(0, 10);
-	const [stepsResult, cardioResult, logsResult, targets] = await Promise.all([
+	const [stepsResult, cardioResult, logsResult, targets, deviceDays] = await Promise.all([
 		supabase
 			.from('step_logs')
 			.select('id, logged_on, steps, created_at')
@@ -165,14 +169,15 @@ export async function loadWeekSnapshot(supabase: SupabaseClient, clientId: strin
 			.eq('client_id', clientId)
 			.gte('logged_on', since)
 			.limit(200),
-		loadTargets(supabase, clientId)
+		loadTargets(supabase, clientId),
+		loadDeviceDays(supabase, clientId, today, 14)
 	]);
 	if (stepsResult.error) throw stepsResult.error;
 	if (cardioResult.error) throw cardioResult.error;
 	if (logsResult.error) throw logsResult.error;
 
 	return {
-		steps: (stepsResult.data ?? []) as StepRecord[],
+		steps: mergeManualSteps((stepsResult.data ?? []) as StepRecord[], deviceDays),
 		cardio: (cardioResult.data ?? []) as CardioRecord[],
 		logs: (logsResult.data ?? []) as Pick<
 			WorkoutRecord,

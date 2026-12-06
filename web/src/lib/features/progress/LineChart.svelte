@@ -8,8 +8,16 @@
 		points,
 		unit = '',
 		label,
-		decimals = 1
-	}: { points: Point[]; unit?: string; label: string; decimals?: number } = $props();
+		decimals = 1,
+		minRange = 0
+	}: {
+		points: Point[];
+		unit?: string;
+		label: string;
+		decimals?: number;
+		/** The shortest span the y axis may cover, so a nearly flat series does not look volatile. */
+		minRange?: number;
+	} = $props();
 
 	const height = 220;
 	const margin = { top: 28, right: 18, bottom: 28, left: 46 };
@@ -22,15 +30,17 @@
 	const last = $derived(points.at(-1)?.date);
 	const span = $derived(first && last ? Date.parse(last) - Date.parse(first) : 0);
 
-	const ticks = $derived(
-		points.length
-			? niceTicks(
-					Math.min(...points.map((point) => point.value)),
-					Math.max(...points.map((point) => point.value)),
-					4
-				)
-			: [0, 1]
-	);
+	const ticks = $derived.by(() => {
+		if (!points.length) return [0, 1];
+		let lowest = Math.min(...points.map((point) => point.value));
+		let highest = Math.max(...points.map((point) => point.value));
+		if (highest - lowest < minRange) {
+			const middle = (highest + lowest) / 2;
+			lowest = middle - minRange / 2;
+			highest = middle + minRange / 2;
+		}
+		return niceTicks(lowest, highest, 4);
+	});
 	const low = $derived(ticks[0]);
 	const high = $derived(ticks.at(-1) ?? 1);
 

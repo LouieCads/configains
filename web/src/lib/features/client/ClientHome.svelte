@@ -2,6 +2,7 @@
 	import MessagesSquare from '@lucide/svelte/icons/messages-square';
 	import Dumbbell from '@lucide/svelte/icons/dumbbell';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
+	import Watch from '@lucide/svelte/icons/watch';
 	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import { onMount } from 'svelte';
 	import {
@@ -106,6 +107,7 @@
 		<a class={secondary} href="{base}/progress"
 			><TrendingUp size={18} aria-hidden="true" />Progress</a
 		>
+		<a class={secondary} href="{base}/wearables"><Watch size={18} aria-hidden="true" />Wearables</a>
 	</nav>
 
 	{#if showWeek && week && snapshot}

@@ -75,6 +75,8 @@ Before the first deploy, add `PUBLIC_SUPABASE_URL` and `PUBLIC_SUPABASE_PUBLISHA
 
 AI Coaching needs `AI_API_KEY` (Gemini) as a server-only Netlify secret. Without it, clients still get a program from rules-only matching. Set `AI_MODEL` to the current Flash-Lite model ID once confirmed. Clients may submit at most three assessments per day.
 
+Apply `20261201000000_wearables.sql` before deploying wearables. Sample devices stay off unless `WEARABLES_SAMPLE=true`. `supabase/tests/wearables.sql` checks the table policies.
+
 Add `configains.fundrstudio.com` in Netlify's domain settings, configure the DNS record supplied by Netlify at the Studio DNS provider, and wait for HTTPS provisioning. Verify that the domain resolves before checking live routes and canonical URLs. The earlier DNS review covered a different domain and does not establish this domain's status.
 
 Supabase continues to host PostgreSQL, Auth, and Storage. The existing database migration and admin bootstrap are still required for CMS functionality. Netlify hosts the entire existing SvelteKit app, including its admin and API routes, while the root route displays the landing page.

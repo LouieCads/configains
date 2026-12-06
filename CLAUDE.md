@@ -45,6 +45,8 @@ Tab placement lives in `features/cms/editor-panels.ts`; `editor-panels.spec.ts` 
 
 **Uploads.** Browser crops images to WebP at most 4 MB (`features/cms/ImageCropper.svelte`, limits in `content/uploads.ts`), then `POST /api/uploads` writes to Supabase Storage. Uploaded files are never overwritten or deleted. In local demo, `/api/local-media/` serves files from disk.
 
+**Wearables.** `web/src/lib/wearables/` (pure: types, provider registry, normalization, stats, mock data) and `web/src/lib/server/wearables/` (adapters, sync, connection changes). Every provider is normalized to `DailyMetrics` and upserted into `wearable_daily_metrics`; the provider registry says what each platform can do and why a planned one cannot be connected yet. Only the sample devices (`demo_watch`, `demo_band`) have adapters; real vendors do not, on purpose. Sample devices are on in dev and elsewhere only with `WEARABLES_SAMPLE=true`. Device steps are merged into the progress dashboard and week plan by `loadDashboard` and `loadWeekSnapshot`, and that merge must never throw (it uses `loadDeviceDays`).
+
 **Coaching assessment form** is Netlify Forms. `web/static/assessment-form.html` exists so Netlify detects the form at deploy time; its field names must match the visible form in `routes/(public)/contact/+page.svelte`. Submissions only work on deployed Netlify, not in dev.
 
 **Project-specific invariants**
